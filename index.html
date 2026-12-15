@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="점심식대">
+<title>점심식대</title>
+<style>
+  :root{--navy:#1f3a5f;--blue:#2f6fb5;--bg:#f3f5f8;--card:#fff;--line:#e3e7ee;--muted:#6b7686;--red:#c84141}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",Roboto,sans-serif;background:var(--bg);color:#1c2430;padding-bottom:96px}
+  header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 18px;position:sticky;top:0;z-index:5}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .top h1{font-size:18px;margin:0;font-weight:700}
+  .icon-btn{background:none;border:0;color:inherit;font-size:22px;padding:4px 8px;cursor:pointer}
+  .month{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:10px}
+  .month span{font-size:17px;font-weight:600;min-width:120px;text-align:center}
+  .total{text-align:center;margin-top:8px}
+  .total .amt{font-size:32px;font-weight:800;letter-spacing:-.5px}
+  .total .sub{font-size:13px;opacity:.8;margin-top:2px}
+  .tabs{display:flex;gap:6px;padding:12px 16px 0}
+  .tabs button{flex:1;padding:9px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;color:var(--muted)}
+  .tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+  main{padding:12px 16px}
+  .day{background:var(--card);border-radius:14px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .day-h{display:flex;justify-content:space-between;padding:10px 14px;background:#eef2f8;font-size:14px;font-weight:600;color:var(--navy)}
+  .swipe{position:relative;overflow:hidden;border-top:1px solid var(--line)}
+  .day-h + .swipe{border-top:0}
+  .del-bg{position:absolute;top:0;right:0;bottom:0;width:88px;background:var(--red);color:#fff;border:0;font-size:15px;font-weight:700}
+  .item{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;background:#fff;position:relative;transition:transform .2s;touch-action:pan-y}
+  .item.drag{transition:none}
+  .item,.item img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .thumb{width:46px;height:46px;border-radius:10px;object-fit:cover;background:#e8ecf2;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px;color:#9aa5b5}
+  .info{flex:1;min-width:0}
+  .info .name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .info .memo{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .price{font-size:15px;font-weight:700}
+  .empty{text-align:center;color:var(--muted);padding:60px 0;font-size:14px;line-height:1.7}
+  .stat{background:#fff;border-radius:14px;padding:4px 14px;margin-bottom:12px}
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+  .stat-row:first-child{border-top:0}
+  .bar{height:6px;background:#dbe6f4;border-radius:3px;margin-top:5px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--blue)}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#fff;border-radius:14px;padding:10px}
+  .cal .w{font-size:11px;text-align:center;color:var(--muted);padding-bottom:4px}
+  .cal .c{min-height:54px;border-radius:8px;padding:4px;font-size:12px;background:#f7f9fc}
+  .cal .c.has{background:#e6effa}
+  .cal .c .d{font-weight:600}
+  .cal .c .v{font-size:10.5px;color:var(--navy);margin-top:6px;font-weight:700;word-break:break-all}
+  .cal .c.today{outline:2px solid var(--blue)}
+  .fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:62px;height:62px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:32px;box-shadow:0 6px 16px rgba(47,111,181,.4);cursor:pointer}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+  .sheet-bg.show{display:flex}
+  .sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:92vh;overflow:auto}
+  .sheet h2{margin:0 0 14px;font-size:17px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+  input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;background:#fff}
+  textarea{resize:none;height:60px}
+  .photo-box{display:flex;gap:8px}
+  .photo-box button{flex:1;padding:12px;border:1px dashed #b8c3d3;background:#f7f9fc;border-radius:10px;font-size:14px;color:var(--navy)}
+  .preview{margin-top:10px;position:relative;display:none}
+  .preview img{width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#000}
+  .preview .x{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;width:30px;height:30px;font-size:16px}
+  .row{display:flex;gap:8px;margin-top:18px}
+  .btn{flex:1;padding:14px;border-radius:12px;border:0;font-size:16px;font-weight:600}
+  .btn.p{background:var(--blue);color:#fff}
+  .btn.g{background:#eef1f5;color:#333}
+  .btn.r{background:#fbeaea;color:var(--red);flex:.5}
+  .menu-item{display:block;width:100%;text-align:left;padding:15px 4px;border:0;border-top:1px solid var(--line);background:none;font-size:15px}
+  .menu-item:first-of-type{border-top:0}
+  .hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
+  .viewer{position:fixed;inset:0;background:#000;z-index:30;display:none;align-items:center;justify-content:center}
+  .viewer.show{display:flex}
+  .viewer img{max-width:100%;max-height:100%}
+  .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(20,28,40,.9);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;display:none;z-index:40}
+  .ocr{display:none;margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef4fc;color:var(--navy);font-size:13px;line-height:1.6}
+  .ocr.show{display:block}
+  .ocr .spin{display:inline-block;width:12px;height:12px;border:2px solid #9fbbe0;border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .flash{animation:fl 1.2s}
+  @keyframes fl{0%{background:#fff6c8}100%{background:#fff}}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chips button{border:1px solid var(--line);background:#f7f9fc;border-radius:16px;padding:6px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>🍱 점심식대</h1>
+    <button class="icon-btn" id="menuBtn" aria-label="메뉴">⋯</button>
+  </div>
+  <div class="month">
+    <button class="icon-btn" id="prev" aria-label="이전 달">‹</button>
+    <span id="monthLabel"></span>
+    <button class="icon-btn" id="next" aria-label="다음 달">›</button>
+  </div>
+  <div class="total">
+    <div class="amt" id="totalAmt">0</div>
+    <div class="sub" id="totalSub"></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button data-v="list" class="on">일자별</button>
+  <button data-v="cal">달력</button>
+  <button data-v="stat">식당별</button>
+</div>
+<main id="main"></main>
+
+<button class="fab" id="addBtn" aria-label="추가">+</button>
+
+<!-- 입력 시트 -->
+<div class="sheet-bg" id="editBg">
+  <div class="sheet">
+    <h2 id="editTitle">식대 입력</h2>
+    <label>날짜</label>
+    <input type="date" id="fDate">
+    <label>식당 이름</label>
+    <input id="fName" list="nameList" placeholder="예: 김밥천국" autocomplete="off">
+    <datalist id="nameList"></datalist>
+    <div class="chips" id="recentChips"></div>
+    <label>가격</label>
+    <input id="fPrice" inputmode="decimal" placeholder="0">
+    <label>메뉴 / 메모 (선택)</label>
+    <textarea id="fMemo" placeholder="예: 김치찌개, 제육볶음"></textarea>
+    <label>사진 (선택) · 영수증을 찍으면 날짜·식당·메뉴·가격이 자동 입력돼요</label>
+    <div class="photo-box">
+      <button id="camBtn">📷 촬영</button>
+      <button id="galBtn">🖼️ 앨범</button>
+    </div>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="galInput" accept="image/*" hidden>
+    <div class="preview" id="preview"><img id="previewImg" alt=""><button class="x" id="rmPhoto">✕</button></div>
+    <div class="ocr" id="ocr"></div>
+    <div class="row">
+      <button class="btn r" id="delBtn">삭제</button>
+      <button class="btn g" id="cancelBtn">취소</button>
+      <button class="btn p" id="saveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 메뉴 시트 -->
+<div class="sheet-bg" id="menuBg">
+  <div class="sheet">
+    <h2>설정 · 백업</h2>
+    <button class="menu-item" id="mCsv">📊 이번 달 엑셀(CSV)로 내보내기</button>
+    <button class="menu-item" id="mBackup">💾 전체 백업 파일 저장 (사진 포함)</button>
+    <button class="menu-item" id="mRestore">📥 백업 파일 불러오기</button>
+    <button class="menu-item" id="mCur">💱 통화 바꾸기 (현재: <b id="curLabel"></b>)</button>
+    <button class="menu-item" id="mAi">🤖 AI 영수증 인식 · Gemini 무료 (<b id="aiLabel"></b>)</button>
+    <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+    <p class="hint" style="text-align:right;margin:4px 0 0">버전 2026-12-15f</p>
+    <p class="hint">기록과 사진은 이 휴대폰 안에만 저장됩니다. 폰을 바꾸거나 앱을 지우기 전에 <b>전체 백업 파일 저장</b>을 해 두고, 새 폰에서 <b>불러오기</b> 하세요.</p>
+    <div class="row"><button class="btn g" id="menuClose">닫기</button></div>
+  </div>
+</div>
+
+<div class="viewer" id="viewer"><img id="viewerImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---------- IndexedDB ----------
+  const DB = 'lunchDB', ST = 'meals';
+  let db;
+  function openDB() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => {
+        const s = r.result.createObjectStore(ST, { keyPath: 'id' });
+        s.createIndex('month', 'month');
+      };
+      r.onsuccess = () => { db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  }
+  const tx = (mode) => db.transaction(ST, mode).objectStore(ST);
+  const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const getMonth = (m) => req(tx('readonly').index('month').getAll(m));
+  const getAll = () => req(tx('readonly').getAll());
+  const put = (o) => req(tx('readwrite').put(o));
+  const del = (id) => req(tx('readwrite').delete(id));
+
+  // ---------- state ----------
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, '0');
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  let cur = { y: today.getFullYear(), m: today.getMonth() + 1 };
+  let view = 'list', items = [], editing = null, photoBlob = null;
+  let currency = localStorage.getItem('currency') || 'KRW';
+  const urls = [];
+
+  const monthKey = () => `${cur.y}-${pad(cur.m)}`;
+  const fmt = (v) => currency === 'KRW'
+    ? Math.round(v).toLocaleString('ko-KR') + '원'
+    : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtShort = (v) => currency === 'KRW' ? Math.round(v).toLocaleString('ko-KR') : '$' + Math.round(v);
+  const WD = ['일','월','화','수','목','금','토'];
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 1800); }
+  function toastUndo(t, undo) {
+    const el = $('toast');
+    el.innerHTML = `${esc(t)} <button style="margin-left:10px;background:none;border:0;color:#9fc6ff;font-size:14px;font-weight:700">되돌리기</button>`;
+    el.style.display = 'block';
+    el.querySelector('button').onclick = () => { el.style.display = 'none'; undo(); };
+    clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000);
+  }
+  function objURL(b) { const u = URL.createObjectURL(b); urls.push(u); return u; }
+
+  // ---------- render ----------
+  async function render() {
+    urls.splice(0).forEach(URL.revokeObjectURL);
+    $('monthLabel').textContent = `${cur.y}년 ${cur.m}월`;
+    items = (await getMonth(monthKey())).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+    const total = items.reduce((s, i) => s + i.price, 0);
+    const days = new Set(items.map(i => i.date)).size;
+    $('totalAmt').textContent = fmt(total);
+    $('totalSub').textContent = items.length ? `${days}일 · ${items.length}건 · 하루 평균 ${fmt(total / days)}` : '이번 달 기록 없음';
+    $('curLabel').textContent = currency === 'KRW' ? '원 ₩' : '달러 $';
+    $('aiLabel').textContent = localStorage.getItem('geminiKey') ? '켜짐' : '꺼짐 · 키 입력';
+    if (view === 'list') renderList(); else if (view === 'cal') renderCal(); else renderStat(total);
+  }
+
+  function renderList() {
+    if (!items.length) { $('main').innerHTML = `<div class="empty">아직 기록이 없어요.<br>오른쪽 아래 <b>+</b> 버튼으로 점심을 추가하세요.</div>`; return; }
+    const by = {};
+    items.forEach(i => (by[i.date] = by[i.date] || []).push(i));
+    $('main').innerHTML = Object.keys(by).sort().reverse().map(d => {
+      const dt = new Date(d + 'T00:00:00');
+      const sum = by[d].reduce((s, i) => s + i.price, 0);
+      return `<div class="day"><div class="day-h"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})</span><span>${fmt(sum)}</span></div>` +
+        by[d].map(i => `<div class="swipe"><button class="del-bg" data-del="${i.id}">삭제</button><div class="item" data-id="${i.id}">
+          ${i.photo ? `<img class="thumb" src="${objURL(i.photo)}" data-photo="${i.id}" alt="">` : `<div class="thumb">🍽️</div>`}
+          <div class="info"><div class="name">${esc(i.name)}</div>${i.memo ? `<div class="memo">${esc(i.memo)}</div>` : ''}</div>
+          <div class="price">${fmt(i.price)}</div></div></div>`).join('') + `</div>`;
+    }).join('');
+  }
+
+  function renderCal() {
+    const first = new Date(cur.y, cur.m - 1, 1).getDay();
+    const last = new Date(cur.y, cur.m, 0).getDate();
+    const sums = {};
+    items.forEach(i => sums[i.date] = (sums[i.date] || 0) + i.price);
+    let h = WD.map(w => `<div class="w">${w}</div>`).join('');
+    for (let i = 0; i < first; i++) h += '<div></div>';
+    for (let d = 1; d <= last; d++) {
+      const k = `${monthKey()}-${pad(d)}`;
+      h += `<div class="c ${sums[k] ? 'has' : ''} ${k === todayStr ? 'today' : ''}" data-date="${k}"><div class="d">${d}</div>${sums[k] ? `<div class="v">${fmtShort(sums[k])}</div>` : ''}</div>`;
+    }
+    $('main').innerHTML = `<div class="cal">${h}</div><p class="hint" style="text-align:center">날짜를 누르면 그 날짜로 바로 입력할 수 있어요.</p>`;
+  }
+
+  function renderStat(total) {
+    if (!items.length) { $('main').innerHTML = `<div class="empty">이번 달 기록이 없어요.</div>`; return; }
+    const by = {};
+    items.forEach(i => { const k = i.name.trim(); by[k] = by[k] || { n: 0, s: 0 }; by[k].n++; by[k].s += i.price; });
+    const rows = Object.entries(by).sort((a, b) => b[1].s - a[1].s);
+    $('main').innerHTML = `<div class="stat">` + rows.map(([k, v]) => `<div class="stat-row" style="display:block">
+      <div style="display:flex;justify-content:space-between"><span><b>${esc(k)}</b> <span style="color:var(--muted)">${v.n}회</span></span><b>${fmt(v.s)}</b></div>
+      <div class="bar"><i style="width:${(v.s / total * 100).toFixed(1)}%"></i></div></div>`).join('') + `</div>`;
+  }
+
+  // ---------- edit sheet ----------
+  async function openEdit(item, date) {
+    editing = item || null;
+    photoBlob = item ? item.photo || null : null;
+    $('editTitle').textContent = item ? '식대 수정' : '식대 입력';
+    $('fDate').value = item ? item.date : (date || (monthKey() === todayStr.slice(0, 7) ? todayStr : `${monthKey()}-01`));
+    $('fName').value = item ? item.name : '';
+    $('fPrice').value = item ? item.price : '';
+    $('fMemo').value = item ? item.memo || '' : '';
+    $('delBtn').style.display = item ? '' : 'none';
+    ocrSeq++; ocrMsg('');
+    showPreview();
+    // 자주 간 식당
+    const all = await getAll();
+    const cnt = {};
+    all.forEach(i => cnt[i.name] = (cnt[i.name] || 0) + 1);
+    const names = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+    knownNames = names;
+    $('nameList').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+    $('recentChips').innerHTML = item ? '' : names.slice(0, 6).map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+    $('editBg').classList.add('show');
+  }
+  function closeEdit() { $('editBg').classList.remove('show'); }
+  function showPreview() {
+    if (photoBlob) { $('previewImg').src = objURL(photoBlob); $('preview').style.display = 'block'; }
+    else $('preview').style.display = 'none';
+  }
+
+  function compress(file) {
+    return new Promise((res) => {
+      const img = new Image();
+      const u = URL.createObjectURL(file);
+      img.onload = () => {
+        const MAX = 1280, r = Math.min(1, MAX / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(b => res(b || file), 'image/jpeg', 0.75);
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); res(file); };
+      img.src = u;
+    });
+  }
+  async function onPhoto(e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    photoBlob = await compress(f);
+    showPreview();
+    readReceipt(f);
+  }
+
+  // ---------- 영수증 자동 인식 (Tesseract.js, 폰 안에서 처리) ----------
+  let ocrWorker = null, ocrSeq = 0;
+  function loadScript(src) {
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  }
+  async function getWorker() {
+    if (ocrWorker) return ocrWorker;
+    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    ocrWorker = await Tesseract.createWorker('kor+eng');
+    return ocrWorker;
+  }
+  function ocrMsg(html) { const el = $('ocr'); el.innerHTML = html; el.classList.toggle('show', !!html); }
+  function prepForOcr(file) {          // 흑백 + 대비 강화, 긴 변 2000px
+    return new Promise((res) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => {
+        const r = Math.min(1, 2000 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+        const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+          let g = 0.299 * p[i] + 0.587 * p[i+1] + 0.114 * p[i+2];
+          g = Math.max(0, Math.min(255, (g - 128) * 1.6 + 128));
+          p[i] = p[i+1] = p[i+2] = g;
+        }
+        x.putImageData(d, 0, 0); URL.revokeObjectURL(u);
+        c.toBlob(b => res(b || file), 'image/png');
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); res(file); };
+      img.src = u;
+    });
+  }
+
+  // 영수증 글자에서 날짜 찾기 → 'YYYY-MM-DD' (오늘 기준 2년 안, 미래 2일 이내만)
+  function findDate(text) {
+    const s = text.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0');
+    const now = new Date(), lo = new Date(now); lo.setFullYear(lo.getFullYear() - 2);
+    const hi = new Date(now.getTime() + 2 * 864e5);
+    const ok = (y, m, d) => {
+      if (y < 100) y += 2000;
+      const dt = new Date(y, m - 1, d);
+      if (dt.getMonth() !== m - 1 || dt.getDate() !== d || dt < lo || dt > hi) return null;
+      return `${y}-${pad(m)}-${pad(d)}`;
+    };
+    const pats = [
+      [/(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/g, (a) => ok(+a[1], +a[2], +a[3])],
+      [/(20\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?!\d)/g, (a) => ok(+a[1], +a[2], +a[3])],
+      [/(?<!\d)(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(20\d{2}|\d{2})(?!\d)/g, (a) => ok(+a[3], +a[1], +a[2]) || ok(+a[3], +a[2], +a[1])], // 미국식 MM/DD/YYYY
+      [/(?<!\d)(\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?!\d)/g, (a) => ok(+a[1], +a[2], +a[3])],          // YY-MM-DD
+      [/(?<!\d)(20\d{2})(\d{2})(\d{2})(?!\d)/g, (a) => ok(+a[1], +a[2], +a[3])],
+    ];
+    for (const [re, f] of pats) for (const a of s.matchAll(re)) { const v = f(a); if (v) return v; }
+    return null;
+  }
+
+  // ---------- AI 영수증 인식 (Google Gemini 무료 키) ----------
+  const AI_SCHEMA = {
+    type: 'OBJECT',
+    required: ['date', 'restaurant', 'menu', 'total'],
+    properties: {
+      date: { type: 'STRING', description: 'YYYY-MM-DD, 없으면 빈 문자열' },
+      restaurant: { type: 'STRING', description: '가게 이름, 없으면 빈 문자열' },
+      menu: { type: 'STRING', description: '주문한 메뉴들을 쉼표로, 없으면 빈 문자열' },
+      total: { type: 'NUMBER', description: '실제 결제한 최종 금액 (세금·팁 포함), 없으면 0' },
+    },
+  };
+  const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];   // 앞의 것이 없으면 다음 것
+  let aiErrText = '';
+  async function readWithAI(file, key, onStep) {
+    aiErrText = '';
+    const blob = await shrink(file, 1600, 0.85);
+    const data = (await blobToData(blob)).split(',')[1];
+    const mk = (schema) => JSON.stringify({
+      contents: [{ parts: [
+        { inline_data: { mime_type: 'image/jpeg', data } },
+        { text: `JSON {"date":"YYYY-MM-DD","restaurant":"","menu":"","total":0} 형식으로만 답하세요. 식당 영수증 사진입니다. 오늘은 ${todayStr}입니다. 결제 날짜, 가게 이름, 주문 메뉴, 최종 결제 금액을 읽어 주세요. 메뉴 이름은 영수증에 적힌 그대로 쓰고, 개수가 2개 이상이면 "x2"처럼 붙이세요. 읽을 수 없는 칸은 비워 두세요.` },
+      ] }],
+      generationConfig: schema ? { responseMimeType: 'application/json', responseSchema: AI_SCHEMA, temperature: 0 }
+                               : { responseMimeType: 'application/json', temperature: 0 },
+    });
+    const deadline = Date.now() + 30000;              // AI 전체 30초 안에 끝내기
+    const call = async (m, body) => {
+      const left = deadline - Date.now();
+      if (left < 3000) { const e = new Error('timeout'); e.timeout = true; throw e; }
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), Math.min(15000, left));
+      try {
+        return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body, signal: ac.signal });
+      } catch (e) { if (e.name === 'AbortError') e.timeout = true; throw e; }
+      finally { clearTimeout(tm); }
+    };
+    let res = null, timedOut = false;
+    for (let i = 0; i < AI_MODELS.length; i++) {
+      const m = AI_MODELS[i];
+      if (onStep) onStep(i + 1, AI_MODELS.length);
+      try {
+        res = await call(m, mk(true));
+        if (res.status === 400) {                      // 스키마 형식을 안 받으면 스키마 없이 한 번 더
+          const t = await res.clone().text();
+          if (!/API_KEY|API key/i.test(t)) res = await call(m, mk(false));
+        }
+      } catch (e) {
+        if (!e.timeout) throw e;                       // 인터넷 끊김 등
+        timedOut = true; res = null;
+        if (Date.now() > deadline - 3000) break;
+        continue;                                      // 너무 오래 걸림 → 다음 모델
+      }
+      if (![404, 429, 500, 503].includes(res.status)) break;   // 붐빔·한도·없음 → 다음 모델
+    }
+    if (!res) { aiErrText = 'Google AI 응답이 너무 늦어요 (30초 초과)'; const e = new Error(aiErrText); e.status = 504; throw e; }
+    if (!res.ok) {
+      const t = await res.text();
+      aiErrText = (t.match(/"message":\s*"([^"]{0,160})/) || [, t.slice(0, 160)])[1];
+      const e = new Error(t); e.status = /API_KEY_INVALID|API key not valid/i.test(t) ? 401 : res.status; throw e;
+    }
+    const out = await res.json();
+    const parts = out.candidates?.[0]?.content?.parts || [];
+    const j = JSON.parse(parts.filter(p => p.text && !p.thought).map(p => p.text).join(''));
+    return {
+      date: /^\d{4}-\d{2}-\d{2}$/.test(j.date) ? j.date : null,
+      name: (j.restaurant || '').trim() || null,
+      menu: (j.menu || '').trim() || null,
+      price: j.total > 0 ? Math.round(j.total * 100) / 100 : null,
+    };
+  }
+  function shrink(file, max, q) {
+    return new Promise((res) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => {
+        const r = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); c.toBlob(b => res(b || file), 'image/jpeg', q);
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); res(file); };
+      img.src = u;
+    });
+  }
+
+  let knownNames = [];
+  function bestKnown(ft) {
+    const grams = (w) => { const g = []; for (let i = 0; i < w.length - 1; i++) g.push(w.slice(i, i + 2)); return g; };
+    let best = null, score = 0;
+    for (const n of knownNames) {
+      const w = n.replace(/\s+/g, '').replace(/^[-()주]+|\(주\)/g, '');
+      if (w.length < 3) continue;
+      const g = grams(w), hit = g.filter(x => ft.includes(x)).length / g.length;
+      if (hit > score) { score = hit; best = n; }
+    }
+    return score >= 0.5 ? best : null;
+  }
+  function parseReceipt(text) {
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const flat = (l) => l.replace(/\s+/g, '');
+    const out = {};
+
+    // 금액
+    const numsIn = (l) => {
+      const s = flat(l), r = [];
+      if (currency === 'USD') { (s.match(/\d{1,5}[.,]\d{2}(?!\d)/g) || []).forEach(n => r.push(parseFloat(n.replace(',', '.')))); }
+      else {
+        (s.match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d{3,7}(?!\d)/g) || []).forEach(n => r.push(parseInt(n.replace(/[.,]/g, ''), 10)));
+      }
+      return r.filter(n => n > 0 && n < (currency === 'USD' ? 10000 : 5000000));
+    };
+    const keys = currency === 'USD'
+      ? [/amountdue|balancedue|grandtotal/i, /^total|total(?!.*sub)/i]
+      : [/결제금액|받을금액|받은금액|청구금액|승인금액|결제액/, /합계|총액|총금액|판매금액|total/i];
+    for (const k of keys) {
+      for (const l of lines) {
+        if (k.test(flat(l)) && !/부가세|과세|면세|할인|봉사료|tax|sub/i.test(flat(l))) {
+          const n = numsIn(l); if (n.length) { out.price = Math.max(...n); break; }
+        }
+      }
+      if (out.price) break;
+    }
+    if (!out.price) {                     // 키워드가 안 읽히면: 쉼표 들어간 금액 중 가장 큰 값
+      const all = [];
+      lines.forEach(l => { if (!/전화|tel|사업자|카드|번호|no\.|승인/i.test(flat(l))) all.push(...numsIn(l).filter(n => currency === 'USD' || n % 10 === 0)); });
+      if (all.length) out.price = Math.max(...all);
+    }
+
+    // 메뉴: "상품명" 머리줄 아래 ~ 합계 줄 위에서 "이름 … 금액" 모양인 줄
+    const endIdx = lines.findIndex(l => /합계|총액|결제금액|받을금액|소계|subtotal|total/i.test(flat(l)));
+    const headIdx = lines.findIndex((l, i) => (endIdx < 0 || i < endIdx) && /상품명|품명|메뉴명|품목|item|description/i.test(flat(l)));
+    const body = lines.slice(headIdx >= 0 ? headIdx + 1 : 0, endIdx > 0 ? endIdx : lines.length);
+    const notMenu = /합계|소계|부가세|과세|면세|봉사료|할인|카드|현금|전화|tel|사업자|대표|주소|일시|날짜|번호|승인|영수증|전표|가맹점|상호|매장|테이블|table|pos|단가|수량|금액|품명|메뉴명|tax|cashier|server|date|time|order|check|guest/i;
+    const hangulOK = (t) => { const h = (t.match(/[가-힣]/g) || []).length, a = (t.match(/[A-Za-z]/g) || []).length; return h >= 2 && a <= h / 2; };
+    const latinOK = (t) => /^[A-Za-z][A-Za-z&'() .-]{2,}$/.test(t) && /[aeiouAEIOU]/.test(t);
+    const menus = [];
+    body.forEach(l => {
+      if (notMenu.test(flat(l)) || !/\d[\d,.]{2,}\s*$/.test(l)) return;      // 줄 끝이 금액이어야 메뉴
+      const nm = l.split(/\s*\$?\d[\d,.\s]*/)[0].replace(/^[\s*·•\-\d.]+/, '').replace(/[^\w가-힣&'()\s.-]/g, '').trim();
+      if (!(hangulOK(nm) || latinOK(nm))) return;
+      const nums = (l.slice(nm.length).match(/\d[\d,.]*/g) || []);
+      const qty = nums.length >= 3 ? parseInt(nums[nums.length - 2], 10) : 1;    // 단가 수량 금액
+      const label = qty > 1 && qty < 50 ? `${nm} x${qty}` : nm;
+      if (!menus.includes(label)) menus.push(label);
+    });
+    if (menus.length) out.menu = menus.slice(0, 6).join(', ');
+
+    // 날짜
+    out.date = findDate(text);
+
+    // 식당 이름
+    for (const l of lines) {
+      const m = l.match(/(?:상\s*호|가\s*맹\s*점|매\s*장\s*명|상\s*호\s*명|store)\s*[:：]?\s*(.+)/i);
+      if (m) { const v = m[1].replace(/(대표|사업자|전화|tel).*$/i, '').trim(); if (v.length >= 2) { out.name = v; break; } }
+    }
+    // 전에 저장한 식당 이름과 글자가 많이 겹치면 그 이름을 씀 (OCR이 몇 글자 틀려도 맞춤)
+    const known = knownNames.length ? bestKnown(flat(text)) : null;
+    if (known) out.name = known;
+    if (out.name && !(hangulOK(out.name.replace(/\s/g, '')) || latinOK(out.name))) out.name = null;
+    if (!out.name) {
+      const skip = /영수증|매출전표|신용카드|카드|고객용|가맹점용|receipt|welcome|주문|테이블|table|pos|번호|\d{3,}/i;
+      const ok = (l) => { const c = l.replace(/[^\w가-힣&'()\s.-]/g, '').trim(); return !skip.test(flat(l)) && (hangulOK(c.replace(/\s/g, '')) || (currency === 'USD' && latinOK(c) && c.length >= 4)) ? c : null; };
+      for (const l of lines.slice(0, 6)) { const c = ok(l); if (c) { out.name = c; break; } }
+    }
+    return out;
+  }
+
+  async function readReceipt(file) {
+    const seq = ++ocrSeq;
+    const key = localStorage.getItem('geminiKey');
+    ocrMsg(key ? '<span class="spin"></span>🤖 AI가 영수증 읽는 중… (최대 30초)' : '<span class="spin"></span>영수증 읽는 중… (처음 한 번은 10~20초 걸려요)');
+    try {
+      let r, aiFail = false;
+      if (key) {
+        try { r = await readWithAI(file, key, (i, n) => { if (seq === ocrSeq && i > 1) ocrMsg(`<span class="spin"></span>🤖 AI가 붐벼서 다른 모델로 다시 읽는 중… (${i}/${n})`); }); }
+        catch (e) {
+          if (!aiErrText) aiErrText = String(e && e.message || e).slice(0, 160);
+          aiFail = e && (e.status === 401 || e.status === 403) ? 'key' : e && e.status === 429 ? 'quota' : e && e.status >= 500 ? 'busy' : 'net';
+          if (seq === ocrSeq) ocrMsg('<span class="spin"></span>AI 인식 실패 → 기본 인식으로 읽는 중…' + (aiErrText ? `<br><span style="color:var(--muted);font-size:11px">Google 응답: ${esc(aiErrText)}</span>` : ''));
+        }
+      }
+      if (!r) {
+        const limit = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
+        const { data } = await Promise.race([
+          (async () => { const [w, img] = await Promise.all([getWorker(), prepForOcr(file)]); return w.recognize(img); })(),
+          limit(60000),
+        ]);
+        r = parseReceipt(data.text || '');
+      }
+      if (seq !== ocrSeq || !$('editBg').classList.contains('show')) return;
+      const got = [];
+      const fill = (id, v, label, shown) => {
+        if (v == null || v === '') return;
+        const el = $(id);
+        el.value = v; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+        got.push(`${label} <b>${esc(shown ?? v)}</b>`);
+      };
+      if (r.date && !editing) { const d = new Date(r.date + 'T00:00:00'); fill('fDate', r.date, '날짜', `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`); }
+      if (r.name && !editing) fill('fName', r.name, '식당');
+      if (r.menu && !$('fMemo').value.trim()) fill('fMemo', r.menu, '메뉴');
+      if (r.price) fill('fPrice', r.price, '가격', fmt(r.price));
+      const warn = aiFail === 'key' ? '<br>⚠️ AI 키가 맞지 않아 기본 인식을 썼어요. ⋯ 메뉴에서 키를 확인하세요.'
+        : aiFail === 'busy' ? '<br>⚠️ Google AI가 지금 붐벼서 기본 인식을 썼어요. 잠시 뒤 다시 찍으면 AI로 읽어요.'
+        : aiFail === 'quota' ? '<br>⚠️ 오늘 무료 사용량을 다 써서 기본 인식을 썼어요. 잠시 뒤나 내일 다시 쓸 수 있어요.'
+        : aiFail ? '<br>⚠️ AI 연결이 안 돼서 기본 인식을 썼어요.' : '';
+      const detail = aiFail && aiErrText ? `<br><span style="color:var(--muted);font-size:11px">Google 응답: ${esc(aiErrText)}</span>` : '';
+      ocrMsg((got.length
+        ? `✅ 자동 입력: ${got.join(' · ')}<br><span style="color:var(--muted)">틀린 부분은 고쳐서 저장하세요.</span>`
+        : '영수증 내용을 찾지 못했어요. 직접 입력해 주세요.') + warn + detail);
+    } catch (err) {
+      if (seq === ocrSeq) ocrMsg('자동 인식을 못 했어요 (인터넷 연결 확인). 직접 입력해 주세요.');
+    }
+  }
+
+  async function save() {
+    const date = $('fDate').value, name = $('fName').value.trim();
+    const price = parseFloat(String($('fPrice').value).replace(/[^0-9.]/g, ''));
+    if (!date) return toast('날짜를 입력하세요');
+    if (!name) return toast('식당 이름을 입력하세요');
+    if (!(price >= 0)) return toast('가격을 입력하세요');
+    const o = {
+      id: editing ? editing.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      created: editing ? editing.created : Date.now(),
+      date, month: date.slice(0, 7), name, price, memo: $('fMemo').value.trim(), photo: photoBlob || null
+    };
+    await put(o);
+    const [y, m] = date.split('-').map(Number);
+    cur = { y, m };
+    closeEdit(); toast('저장했어요'); render();
+  }
+
+  // ---------- backup ----------
+  const blobToData = (b) => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+  const dataToBlob = async (d) => (await fetch(d)).blob();
+  function download(name, content, type) {
+    const b = content instanceof Blob ? content : new Blob([content], { type });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  async function shareOrDownload(name, content, type) {
+    const file = new File([content], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    download(name, file, type);
+  }
+  async function exportCsv() {
+    const rows = [...items].sort((a, b) => a.date.localeCompare(b.date));
+    if (!rows.length) return toast('이번 달 기록이 없어요');
+    const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    const total = rows.reduce((s, i) => s + i.price, 0);
+    const csv = '﻿날짜,요일,식당,가격,메모\n' +
+      rows.map(i => [i.date, WD[new Date(i.date + 'T00:00:00').getDay()], q(i.name), i.price, q(i.memo || '')].join(',')).join('\n') +
+      `\n합계,,,${total},`;
+    await shareOrDownload(`점심식대_${monthKey()}.csv`, csv, 'text/csv');
+  }
+  async function backup() {
+    const all = await getAll();
+    const out = [];
+    for (const i of all) out.push({ ...i, photo: i.photo ? await blobToData(i.photo) : null });
+    await shareOrDownload(`점심식대_백업_${todayStr}.json`, JSON.stringify({ app: 'lunch', v: 1, currency, items: out }), 'application/json');
+  }
+  async function restore(e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (!Array.isArray(j.items)) throw 0;
+      for (const i of j.items) await put({ ...i, photo: i.photo ? await dataToBlob(i.photo) : null });
+      if (j.currency) { currency = j.currency; localStorage.setItem('currency', currency); }
+      $('menuBg').classList.remove('show');
+      toast(`${j.items.length}건 불러왔어요`); render();
+    } catch { toast('백업 파일이 올바르지 않아요'); }
+  }
+
+  // ---------- events ----------
+  $('prev').onclick = () => { cur.m--; if (cur.m < 1) { cur.m = 12; cur.y--; } render(); };
+  $('next').onclick = () => { cur.m++; if (cur.m > 12) { cur.m = 1; cur.y++; } render(); };
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    view = b.dataset.v; render();
+  });
+  $('addBtn').onclick = () => openEdit();
+  // ---------- 옆으로 밀어서 삭제 ----------
+  const OPEN = -88;
+  let sw = null, openItem = null, swiped = false, pressTimer = null, delTouch = null;
+  async function deleteItem(id) {
+    const it = items.find(i => i.id === id); if (!it) return;
+    await del(id); openItem = null;
+    toastUndo('삭제했어요', async () => { await put(it); render(); });
+    render();
+  }
+  const setX = (el, x) => { el.style.transform = x ? `translateX(${x}px)` : ''; };
+  function closeOpen() { if (openItem) { setX(openItem, 0); openItem = null; } }
+  $('main').addEventListener('touchstart', (e) => {
+    const dbtn = e.target.closest('[data-del]');
+    if (dbtn) { delTouch = { id: dbtn.dataset.del, x: e.touches[0].clientX, y: e.touches[0].clientY }; return; }   // 삭제 버튼: 닫지 않음
+    delTouch = null;
+    const it = e.target.closest('.item');
+    if (openItem && openItem !== it) closeOpen();
+    if (!it) return;
+    const t = e.touches[0];
+    sw = { it, x0: t.clientX, y0: t.clientY, base: it === openItem ? OPEN : 0, dx: 0, dir: null };
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {                  // 길게 누르기(0.5초) → 삭제 버튼 열기
+      if (!sw || sw.it !== it || sw.dir) return;
+      setX(it, OPEN); openItem = it; sw.dir = 'press'; swiped = true;
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 500);
+  }, { passive: true });
+  $('main').addEventListener('contextmenu', (e) => { if (e.target.closest('.item')) e.preventDefault(); });
+  $('main').addEventListener('touchmove', (e) => {
+    if (!sw) return;
+    const t = e.touches[0], dx = t.clientX - sw.x0, dy = t.clientY - sw.y0;
+    if (!sw.dir) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; clearTimeout(pressTimer); sw.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; }
+    if (sw.dir !== 'h') return;
+    sw.dx = dx; sw.it.classList.add('drag');
+    setX(sw.it, Math.max(OPEN - 30, Math.min(0, sw.base + dx)));
+  }, { passive: true });
+  $('main').addEventListener('touchend', (e) => {
+    if (delTouch) {                                   // 삭제 버튼에서 손을 떼면 바로 삭제 (click 기다리지 않음)
+      const t = e.changedTouches[0], d = delTouch; delTouch = null;
+      if (Math.abs(t.clientX - d.x) < 15 && Math.abs(t.clientY - d.y) < 15) { e.preventDefault(); deleteItem(d.id); }
+      return;
+    }
+    if (!sw) return;
+    clearTimeout(pressTimer);
+    const { it, dir, base, dx } = sw; sw = null;
+    it.classList.remove('drag');
+    if (dir === 'press') { setTimeout(() => swiped = false, 350); return; }
+    if (dir !== 'h') return;
+    swiped = true; setTimeout(() => swiped = false, 350);
+    if (base + dx < OPEN / 2) { setX(it, OPEN); openItem = it; }
+    else { setX(it, 0); if (openItem === it) openItem = null; }
+  }, { passive: false });
+  $('main').onclick = async (e) => {
+    const db_ = e.target.closest('[data-del]');
+    if (db_) return deleteItem(db_.dataset.del);      // PC 마우스 클릭용
+    if (swiped) return;
+    if (openItem) { closeOpen(); return; }
+    const ph = e.target.closest('[data-photo]');
+    if (ph) { $('viewerImg').src = ph.src; $('viewer').classList.add('show'); return; }
+    const it = e.target.closest('.item');
+    if (it) return openEdit(items.find(i => i.id === it.dataset.id));
+    const c = e.target.closest('[data-date]');
+    if (c) openEdit(null, c.dataset.date);
+  };
+  $('recentChips').onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { $('fName').value = b.dataset.n; $('fPrice').focus(); } };
+  $('viewer').onclick = () => $('viewer').classList.remove('show');
+  $('cancelBtn').onclick = closeEdit;
+  $('editBg').onclick = (e) => { if (e.target === $('editBg')) closeEdit(); };
+  $('saveBtn').onclick = save;
+  $('delBtn').onclick = async () => { if (editing && confirm('이 기록을 삭제할까요?')) { await del(editing.id); closeEdit(); toast('삭제했어요'); render(); } };
+  $('camBtn').onclick = () => $('camInput').click();
+  $('galBtn').onclick = () => $('galInput').click();
+  $('camInput').onchange = onPhoto;
+  $('galInput').onchange = onPhoto;
+  $('rmPhoto').onclick = () => { photoBlob = null; ocrSeq++; ocrMsg(''); showPreview(); };
+  $('menuBtn').onclick = () => $('menuBg').classList.add('show');
+  $('menuClose').onclick = () => $('menuBg').classList.remove('show');
+  $('menuBg').onclick = (e) => { if (e.target === $('menuBg')) $('menuBg').classList.remove('show'); };
+  $('mCsv').onclick = exportCsv;
+  $('mBackup').onclick = backup;
+  $('mRestore').onclick = () => $('restoreInput').click();
+  $('restoreInput').onchange = restore;
+  $('mCur').onclick = () => { currency = currency === 'KRW' ? 'USD' : 'KRW'; localStorage.setItem('currency', currency); render(); };
+
+  async function testKey(k) {
+    toast('키 연결 시험 중…');
+    const body = JSON.stringify({ contents: [{ parts: [{ text: 'Reply with OK' }] }] });
+    let last = '';
+    for (const m of AI_MODELS) {
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body });
+        const t = await r.text();
+        if (r.ok) { alert(`✅ 연결 성공 (${m})\n이제 영수증을 찍으면 AI로 읽어요.`); return; }
+        last = `[${m}] ${r.status} ` + ((t.match(/"message":\s*"([^"]{0,200})/) || [, t.slice(0, 200)])[1]);
+        if (![404, 429, 500, 503].includes(r.status)) break;
+      } catch (e) { last = '네트워크 오류: ' + (e.message || e); break; }
+    }
+    alert('❌ 연결 실패\n\nGoogle 응답:\n' + last + '\n\n이 화면을 캡처해서 알려 주세요.');
+  }
+  $('mAi').onclick = () => {
+    const has = localStorage.getItem('geminiKey');
+    const v = prompt(
+      'Google Gemini 무료 API 키를 붙여넣으세요.\n' +
+      '키 만들기: aistudio.google.com → Get API key → Create API key (결제 등록 없이 무료)\n' +
+      '키는 이 폰에만 저장되고, 영수증 사진은 Google로만 보내집니다.\n' +
+      (has ? '\n그대로 확인 = 연결 시험 · 칸을 비우고 확인 = 키 지우기' : ''), has ? has.slice(0, 12) + '…' : '');
+    if (v === null) return;
+    if (has && v === has.slice(0, 12) + '…') return testKey(has);
+    const k = v.trim();
+    if (!k) { localStorage.removeItem('geminiKey'); toast('AI 인식을 껐어요'); }
+    else if (k.length < 20 || /\s/.test(k)) return toast('키가 올바르지 않아요. 복사 버튼으로 다시 복사해 주세요');
+    else { localStorage.setItem('geminiKey', k); render(); return testKey(k); }
+    render();
+  };
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  openDB().then(render);
+})();
+</script>
+</body>
+</html>
